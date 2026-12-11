@@ -41,6 +41,35 @@ class EventFormTest(TestCase):
         })
         self.assertFalse(form.is_valid())
 
+    def test_name_and_venue_limits_match_model_fields(self):
+        name_limit = Event._meta.get_field('name').max_length
+        venue_limit = Event._meta.get_field('venue').max_length
+        self.assertEqual(name_limit, 50)
+        self.assertEqual(venue_limit, 200)
+
+        data = {
+            'name': 'N' * name_limit,
+            'details': 'A test event',
+            'venue': 'V' * venue_limit,
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
+        }
+        self.assertTrue(EventForm(data=data).is_valid())
+
+        data['name'] += 'N'
+        name_form = EventForm(data=data)
+        self.assertFalse(name_form.is_valid())
+        self.assertIn('name', name_form.errors)
+
+        data['name'] = 'N' * name_limit
+        data['venue'] += 'V'
+        venue_form = EventForm(data=data)
+        self.assertFalse(venue_form.is_valid())
+        self.assertIn('venue', venue_form.errors)
+
     def test_event_form_date_field_label(self):
         form = EventForm()
         self.assertTrue(form.fields['date'].label is None or form.fields['date'].label == 'Date')
